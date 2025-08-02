@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Surat untuk Kamu</title>
+<style>
+  body {
+    background: linear-gradient(135deg, #d2b48c, #8b5e3c);
+    font-family: 'Georgia', serif;
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    color: #4b2e05;
+  }
+  .envelope-wrapper {
+    position: relative;
+    width: 350px;
+    height: 230px;
+    perspective: 800px;
+  }
+  .envelope-base {
+    position: relative;
+    width: 350px;
+    height: 180px;
+    background: #c9a98b;
+    border: 3px solid #a07b50;
+    border-radius: 0 0 18px 18px;
+    box-shadow: inset 0 0 15px #a07b50aa;
+    overflow: visible;
+    z-index: 1;
+  }
+  .flap {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 0;
+    height: 0;
+    border-left: 175px solid transparent;
+    border-right: 175px solid transparent;
+    border-bottom: 110px solid #a07b50;
+    transform-origin: top center;
+    transition: transform 0.7s ease;
+    z-index: 4;
+    box-shadow: 0 6px 10px rgba(122, 90, 44, 0.6);
+    cursor: pointer;
+  }
+  .letter {
+    position: absolute;
+    bottom: -280px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 300px;
+    min-height: 200px;
+    background: #fffaf0;
+    border-radius: 14px;
+    padding: 30px 35px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    opacity: 0;
+    transition: opacity 0.7s ease, bottom 0.7s ease;
+    z-index: 5;
+    pointer-events: none;
+    font-size: 20px;
+    line-height: 1.8;
+    color: #422f0e;
+    user-select: text;
+  }
+  .envelope-wrapper.open .flap {
+    transform: rotateX(180deg);
+    box-shadow: none;
+  }
+  .envelope-wrapper.open .letter {
+    opacity: 1;
+    bottom: 230px;
+    pointer-events: auto;
+  }
+  .buttons {
+    margin-top: 25px;
+  }
+  button {
+    background-color: #8b5e3c;
+    border: none;
+    padding: 12px 26px;
+    margin: 0 12px;
+    border-radius: 6px;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+  }
+  button:hover {
+    background-color: #6e452c;
+  }
+  canvas.fireworks {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 0;
+  }
+</style>
+</head>
+<body>
+  <div class="envelope-wrapper" id="envelopeWrapper">
+    <div class="flap" title="Klik untuk buka/tutup flap"></div>
+    <div class="envelope-base">
+      <div class="letter" id="letter">
+        <p><strong>Dari seseorang yang sangat mencintaimu,</strong></p>
+        <p>Aku mencintaimu. Selalu. Selamanya. ❤️</p>
+      </div>
+    </div>
+  </div>
+  
+  <div class="buttons">
+    <button onclick="openEnvelope()">Open Envelope</button>
+    <button onclick="closeEnvelope()">Close Envelope</button>
+  </div>
+  
+  <canvas id="fireworks" class="fireworks"></canvas>
+  
+<script>
+  const envelopeWrapper = document.getElementById('envelopeWrapper');
+  const flap = document.querySelector('.flap');
+  const canvas = document.getElementById('fireworks');
+  const ctx = canvas.getContext('2d');
+  let fireworks = [];
+
+  function openEnvelope() {
+    envelopeWrapper.classList.add('open');
+    startFireworks();
+  }
+
+  function closeEnvelope() {
+    envelopeWrapper.classList.remove('open');
+    fireworks = [];
+  }
+
+  flap.addEventListener('click', () => {
+    if (envelopeWrapper.classList.contains('open')) {
+      closeEnvelope();
+    } else {
+      openEnvelope();
+    }
+  });
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  class Firework {
+    constructor() {
+      this.x = Math.random() * canvas.width;
+      this.y = canvas.height;
+      this.targetY = Math.random() * canvas.height / 2;
+      this.radius = 2;
+      this.color = `hsl(${Math.random() * 360}, 100%, 60%)`;
+      this.dy = -Math.random() * 5 - 4;
+      this.exploded = false;
+      this.particles = [];
+    }
+    update() {
+      if (!this.exploded) {
+        this.y += this.dy;
+        if (this.y <= this.targetY) {
+          this.exploded = true;
+          for (let i = 0; i < 20; i++) {
+            this.particles.push({
+              x: this.x,
+              y: this.y,
+              dx: Math.cos(i * Math.PI / 10) * Math.random() * 3,
+              dy: Math.sin(i * Math.PI / 10) * Math.random() * 3,
+              life: 60
+            });
+          }
+        }
+      } else {
+        this.particles.forEach(p => {
+          p.x += p.dx;
+          p.y += p.dy;
+          p.life--;
+        });
+        this.particles = this.particles.filter(p => p.life > 0);
+      }
+    }
+    draw(ctx) {
+      if (!this.exploded) {
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+      } else {
+        this.particles.forEach(p => {
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 2, 0, Math.PI * 2);
+          ctx.fillStyle = this.color;
+          ctx.fill();
+        });
+      }
+    }
+  }
+
+  function startFireworks() {
+    setTimeout(() => {
+      for (let i = 0; i < 5; i++) {
+        fireworks.push(new Firework());
+      }
+    }, 500);
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    fireworks.forEach(f => {
+      f.update();
+      f.draw(ctx);
+    });
+    fireworks = fireworks.filter(f => f.particles.length > 0 || !f.exploded);
+  }
+  animate();
+</script>
+</body>
+</html>
